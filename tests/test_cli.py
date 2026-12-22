@@ -143,3 +143,58 @@ def test_seen_read_only_and_update_seen(monkeypatch, tmp_path):
 def test_update_seen_requires_seen_flag():
     with pytest.raises(SystemExit):
         cli.main(["--update-seen"])
+
+
+def test_main_returns_nonzero_when_all_sources_fail(monkeypatch, tmp_path, capsys):
+    def fail_net():
+        raise TimeoutError("timed out")
+
+    def fail_http():
+        raise urllib.error.HTTPError("https://ejemplo.test", 503, "Service Unavailable", Message(), None)
+
+    monkeypatch.setattr(cli, "SOURCES", {
+        "freelancer": lambda: [(fail_net, ())],
+        "guru": lambda: [(fail_http, ())],
+    })
+
+    out_json = tmp_path / "leads.json"
+    out_html = tmp_path / "sitio" / "index.html"
+    out_pub = tmp_path / "sitio" / "leads.json"
+
+    with pytest.raises(cli.AllSourcesFailedError):
+        cli.scan(["freelancer", "guru"])
+
+    rc = cli.main([
+        "--sources", "freelancer", "guru",
+        "--out", str(out_json),
+        "--html", str(out_html),
+        "--public-json", str(out_pub),
+    ])
+    err = capsys.readouterr().err
+    assert rc != 0
+    assert "ninguna fuente respondió" in err
+    assert not out_json.exists()
+    assert not out_html.exists()
+    assert not out_pub.exists()
+
+
+def test_main_succeeds_with_empty_dashboard_when_sources_respond_with_zero_leads(monkeypatch, tmp_path):
+    monkeypatch.setattr(cli, "SOURCES", {
+        "freelancer": lambda: [(lambda: [], ())],
+        "guru": lambda: [(lambda: [], ())],
+    })
+
+    out_json = tmp_path / "leads.json"
+    out_html = tmp_path / "sitio" / "index.html"
+    out_pub = tmp_path / "sitio" / "leads.json"
+
+    rc = cli.main([
+        "--sources", "freelancer", "guru",
+        "--out", str(out_json),
+        "--html", str(out_html),
+        "--public-json", str(out_pub),
+    ])
+    assert rc == 0
+    assert json.loads(out_json.read_text("utf-8")) == []
+    assert json.loads(out_pub.read_text("utf-8")) == []
+    assert "Hoy no hubo oportunidades que pasaran el filtro" in out_html.read_text("utf-8")

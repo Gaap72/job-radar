@@ -26,6 +26,16 @@ Cada oportunidad recibe una **puntuación**:
 
 Además detecta el idioma (`es`/`en`) para responder en el idioma del cliente.
 
+## Tablero diario
+
+![Tablero diario de job-radar (ejemplo con datos ficticios)](docs/captura.png)
+
+El tablero diario se publica en **[https://gaap72.github.io/job-radar/](https://gaap72.github.io/job-radar/)** y se actualiza cada día de forma automática.
+
+- **Qué muestra:** las mejores oportunidades del escaneo (posición, puntuación, título enlazado a la oferta original, fuente, presupuesto, número de propuestas, idioma detectado y fecha si existe), sin descripciones completas ni recursos externos. Incluye filtros por fuente e idioma, orden por puntuación/presupuesto/fecha, modo claro/oscuro automático (`prefers-color-scheme`), cambio de interfaz ES/EN y visibilidad completa de la lista sin JavaScript.
+- **Cómo se publica:** el workflow programado `.github/workflows/scan.yml` corre a diario (`14:00 UTC`) y bajo demanda, genera `sitio/index.html` y un `sitio/leads.json` limpio solo con los campos públicos del tablero (sin descripciones ni autores), y los despliega a GitHub Pages con las acciones oficiales (`configure-pages`, `upload-pages-artifact` y `deploy-pages`) **sin hacer commits** al repositorio. Si ninguna fuente responde durante el escaneo, la CLI devuelve error, el despliegue no se ejecuta y permanece publicada la versión anterior. Si haces un fork, activa GitHub Pages en **Settings → Pages** con origen **GitHub Actions** y ejecuta el workflow **Scan** una vez.
+- **Aviso:** las ofertas pertenecen a sus plataformas; aquí solo se enlazan.
+
 ## Instalación y uso
 
 Requiere **Python 3.10 o superior**.
@@ -40,8 +50,23 @@ Una vez instalado, puedes usar el comando `job-radar` (o ejecutarlo sin instalar
 job-radar                                                # todas las fuentes, top 15
 job-radar --sources freelancer guru --top 5              # fuentes específicas
 job-radar --rss https://ejemplo.com/ofertas.xml          # añadir uno o más feeds RSS/Atom
-job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
+job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md --html sitio/index.html
 ```
+
+### Opciones de uso
+
+| Opción | Descripción |
+|---|---|
+| `--sources ...` | Fuentes a escanear (`reddit`, `freelancer`, `workana`, `peopleperhour`, `guru`; por defecto todas). |
+| `--rss URL ...` | Feeds RSS/Atom adicionales. |
+| `--seen RUTA` | Archivo con URLs ya revisadas (una por línea) para omitirlas. |
+| `--update-seen` | Añade a `--seen` las URLs mostradas en el `--top` de esa ejecución. |
+| `--top N` | Cantidad de oportunidades mostradas en consola, Markdown, HTML y JSON público (por defecto `15`). |
+| `--out RUTA` | Guarda todos los resultados en JSON. |
+| `--csv RUTA` | Guarda todos los resultados en CSV. |
+| `--md RUTA` | Guarda el top en una tabla Markdown. |
+| `--html RUTA` | Guarda el top en un tablero HTML autocontenido (crea carpetas padre si no existen). |
+| `--public-json RUTA` | Guarda el top en JSON solo con los campos públicos del tablero (sin descripciones ni autores). |
 
 ### Deduplicación entre ejecuciones (`--seen`)
 
@@ -61,7 +86,7 @@ Ejemplo generado con datos ficticios y la puntuación real del proyecto:
    https://www.guru.com/jobs/telegram-bot-fix-example
 #3 [7] USD 50 - 100 | propuestas: 6 | workana
    Automatizar reporte semanal en Google Sheets
-   https://www.workana.com/job/automatizar-reporte-ejemplo
+   https://www.workana.com/job/automatizar-reporte-example
 
 3 oportunidades
 ```
@@ -72,12 +97,12 @@ Tabla equivalente generada con `--md leads.md`:
 |---|---|---|---|---|---|
 | 1 | 17 | freelancer | [Python script for web scraping product prices to CSV](https://www.freelancer.com/projects/python/scrape-prices-example) | USD 80-150 | 4 |
 | 2 | 12 | guru | [Fix bug in Telegram notification bot](https://www.guru.com/jobs/telegram-bot-fix-example) | Fixed Price $100-$250 | 14 |
-| 3 | 7 | workana | [Automatizar reporte semanal en Google Sheets](https://www.workana.com/job/automatizar-reporte-ejemplo) | USD 50 - 100 | 6 |
+| 3 | 7 | workana | [Automatizar reporte semanal en Google Sheets](https://www.workana.com/job/automatizar-reporte-example) | USD 50 - 100 | 6 |
 
 
 ### Escaneo automático en GitHub Actions
 
-El workflow **Scan** (`.github/workflows/scan.yml`) se ejecuta de forma programada una vez al día (`14:00 UTC`) y también bajo demanda desde **Actions → Scan → Run workflow**. Deja `leads.md`, `leads.csv` y `leads.json` como artefacto descargable y publica la tabla en el resumen del job.
+El workflow **Scan** (`.github/workflows/scan.yml`) se ejecuta de forma programada una vez al día (`14:00 UTC`) y también bajo demanda desde **Actions → Scan → Run workflow**. Deja `leads.md`, `leads.csv` y `leads.json` como artefacto descargable, publica la tabla en el resumen del job y despliega el tablero (`sitio/index.html` y un `sitio/leads.json` solo con los campos públicos, sin descripciones ni autores) en GitHub Pages sin crear commits.
 
 ## Diseño
 
@@ -86,7 +111,8 @@ job_radar/
   http.py      # GET con User-Agent honesto, reintentos (red/timeout/429) y Retry-After
   scoring.py   # puntuación, filtros, desempate por fecha ISO y ranking (sin red)
   sources.py   # una fuente = fetch_* (descarga) + parse_* (análisis puro)
-  cli.py       # CLI, escaneo tolerante a fallos, --seen/--update-seen y exportación JSON/CSV/MD
+  dashboard.py # tablero HTML autocontenido (CSS/JS en línea, escapado estricto, sin red)
+  cli.py       # CLI, escaneo tolerante a fallos, --seen/--update-seen y exportación JSON/CSV/MD/HTML
 tests/         # pruebas con pytest y datos simulados (no toca la red)
 ```
 
@@ -120,6 +146,14 @@ MIT © Genaro Aurelio Antonio Pacheco
 - **Competition & dates:** Rewards listings with 20 or fewer proposals (extra bonus for 10 or fewer), penalizes every 25 proposals, normalizes readable dates to ISO 8601 (UTC) for tie-breaking, and filters out full-time jobs or long-term/MVP projects.
 - **Language detection:** Tags each lead as `es` or `en`.
 
+### Daily dashboard
+
+The public daily dashboard is published at **[https://gaap72.github.io/job-radar/](https://gaap72.github.io/job-radar/)**.
+
+- **What it shows:** The top-ranked opportunities from the daily scan (rank, score, title linked to the original listing, source, budget, proposal count, detected language, and date when available), without full descriptions or external assets. It supports in-browser filtering by source and language, sorting by score/budget/date, automatic light/dark mode (`prefers-color-scheme`), an ES/EN UI toggle, and the full list stays visible without JavaScript.
+- **How it is published:** The scheduled workflow `.github/workflows/scan.yml` runs daily (`14:00 UTC`) and on demand, builds `sitio/index.html` and a clean `sitio/leads.json` containing only the public fields shown on the dashboard (without descriptions or authors), and deploys them to GitHub Pages using the official Pages actions (`configure-pages`, `upload-pages-artifact`, and `deploy-pages`) **without making commits** to the repository. If every source fails during the scan, the CLI exits with a non-zero status, deployment is skipped, and the previous version remains live. If you fork this repository, enable GitHub Pages in **Settings → Pages** with **GitHub Actions** as the source and run the **Scan** workflow once.
+- **Notice:** Listings belong to their respective platforms; this page only links to them.
+
 ### Requirements & usage
 
 Requires **Python 3.10+**.
@@ -134,12 +168,25 @@ Run using the installed `job-radar` command (or `python -m job_radar` without in
 job-radar                                                # all sources, top 15
 job-radar --sources freelancer guru --top 5              # selected sources
 job-radar --rss https://example.com/jobs.xml             # add custom RSS/Atom feeds
-job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
+job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md --html sitio/index.html
 ```
+
+| Option | Description |
+|---|---|
+| `--sources ...` | Sources to scan (`reddit`, `freelancer`, `workana`, `peopleperhour`, `guru`; all by default). |
+| `--rss URL ...` | Extra RSS/Atom feeds. |
+| `--seen PATH` | File with already reviewed URLs (one per line) to skip. |
+| `--update-seen` | Appends only the displayed (`--top`) URLs to `--seen`. |
+| `--top N` | Number of leads shown in console, Markdown, HTML, and public JSON outputs (default `15`). |
+| `--out PATH` | Save all results to JSON. |
+| `--csv PATH` | Save all results to CSV. |
+| `--md PATH` | Save top results as a Markdown table. |
+| `--html PATH` | Save top results as a self-contained HTML dashboard (creates parent directories if needed). |
+| `--public-json PATH` | Save top results to JSON with only the public dashboard fields (no descriptions or authors). |
 
 - `--seen seen.txt` skips URLs already listed in the file (one per line) without modifying it.
 - `--update-seen` appends only the displayed (`--top`) URLs to `seen.txt` so subsequent runs automatically skip leads you already reviewed.
-- **Scheduled GitHub Actions workflow:** `.github/workflows/scan.yml` runs daily at `14:00 UTC` (and manually via **Actions → Scan → Run workflow**), uploading `leads.md`, `leads.csv`, and `leads.json` as downloadable artifacts and publishing the Markdown table in the job summary.
+- **Scheduled GitHub Actions workflow:** `.github/workflows/scan.yml` runs daily at `14:00 UTC` (and manually via **Actions → Scan → Run workflow**), uploading `leads.md`, `leads.csv`, and `leads.json` as downloadable artifacts, publishing the Markdown table in the job summary, and deploying `sitio/index.html` plus a sanitized `sitio/leads.json` (public fields only, no descriptions or authors) to GitHub Pages without committing to the repo.
 
 ### Architecture & development
 

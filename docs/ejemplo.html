@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="es" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>job-radar (ejemplo)</title>
+<style>
+:root {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-alt: #f0f3f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+  --accent-text: #0550ae;
+  --score-high-bg: #dafbe1;
+  --score-high-text: #116329;
+  --score-mid-bg: #fff8c5;
+  --score-mid-text: #7d4e00;
+  --score-low-bg: #eaeef2;
+  --score-low-text: #424a53;
+  --demo-bg: #fff8c5;
+  --demo-border: #d4a72c;
+  --demo-text: #633c01;
+  --shadow: 0 1px 2px rgba(31, 35, 40, 0.06);
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-alt: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(56, 139, 253, 0.16);
+    --accent-text: #79c0ff;
+    --score-high-bg: rgba(46, 160, 67, 0.22);
+    --score-high-text: #7ee787;
+    --score-mid-bg: rgba(210, 153, 34, 0.22);
+    --score-mid-text: #e3b341;
+    --score-low-bg: #21262d;
+    --score-low-text: #c9d1d9;
+    --demo-bg: rgba(187, 128, 9, 0.16);
+    --demo-border: #9e6a03;
+    --demo-text: #f2cc60;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.header-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+  max-width: 62ch;
+}
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.demo-banner {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--demo-border);
+  background: var(--demo-bg);
+  color: var(--demo-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.stat-value {
+  font-weight: 600;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.no-js .controls,
+.no-js #lang-toggle {
+  display: none;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  flex: 1 1 160px;
+}
+.field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.field select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.results-count {
+  margin: 0 0 12px 2px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.cards {
+  display: grid;
+  gap: 12px;
+}
+.card {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease;
+}
+.card:hover {
+  border-color: var(--accent);
+}
+.card-rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.pos {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.score-high { background: var(--score-high-bg); color: var(--score-high-text); }
+.score-mid { background: var(--score-mid-bg); color: var(--score-mid-text); }
+.score-low { background: var(--score-low-bg); color: var(--score-low-text); }
+.card-title {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.card-title a {
+  color: var(--text);
+}
+.card-title a:hover {
+  color: var(--accent);
+}
+.ext {
+  font-size: 0.85em;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  font-size: 0.86rem;
+}
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.meta-item dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+.meta-item dt::after {
+  content: ":";
+}
+.meta-item dd {
+  margin: 0;
+  font-weight: 600;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.badge-source {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.badge-lang {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  text-transform: uppercase;
+}
+.empty-state {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.footer {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.footer p { margin: 0; }
+@media (max-width: 600px) {
+  .header { padding: 18px; }
+  .card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+  .card-rank {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="header">
+<div class="header-top">
+<div class="brand">
+<h1>job-radar</h1>
+<p class="subtitle" data-i18n="subtitle">Micro-tareas de programación ordenadas por pago, competencia y encaje técnico.</p>
+</div>
+<div class="header-actions">
+<a class="btn" href="https://github.com/Gaap72/job-radar" target="_blank" rel="noopener noreferrer" data-i18n="repo">Repositorio en GitHub</a>
+<button type="button" id="lang-toggle" class="btn" aria-pressed="false">English</button>
+</div>
+</div>
+<div class="demo-banner" role="note" data-i18n="demoBanner">Ejemplo con datos ficticios: las ofertas mostradas abajo son inventadas para demostración.</div>
+<div class="stats">
+<div class="stat"><span class="stat-label" data-i18n="statCount">Oportunidades</span><span class="stat-value mono">6</span></div>
+<div class="stat"><span class="stat-label" data-i18n="statUpdated">Última actualización (UTC)</span><span class="stat-value"><time class="mono" datetime="2026-11-02T14:00:00Z">2026-11-02 14:00 UTC</time></span></div>
+<div class="stat"><span class="stat-label" data-i18n="statSources">Fuentes escaneadas</span><div class="source-list"><span class="chip">freelancer</span><span class="chip">guru</span><span class="chip">workana</span><span class="chip">peopleperhour</span><span class="chip">reddit</span></div></div>
+</div>
+</header>
+<main>
+<section class="controls" aria-label="Filtros y orden"><div class="field"><label for="filter-source" data-i18n="filterSource">Fuente</label><select id="filter-source"><option value="" data-i18n="allSources">Todas las fuentes</option><option value="freelancer">freelancer</option><option value="guru">guru</option><option value="peopleperhour">peopleperhour</option><option value="r/forhire">r/forhire</option><option value="workana">workana</option></select></div><div class="field"><label for="filter-lang" data-i18n="filterLang">Idioma</label><select id="filter-lang"><option value="" data-i18n="allLangs">Todos los idiomas</option><option value="en">EN</option><option value="es">ES</option></select></div><div class="field"><label for="sort-by" data-i18n="sortBy">Ordenar por</label><select id="sort-by"><option value="score" data-i18n="sortScore">Puntuación (mayor primero)</option><option value="budget" data-i18n="sortBudget">Presupuesto (mayor primero)</option><option value="date" data-i18n="sortDate">Fecha (más reciente)</option></select></div></section><p id="results-count" class="results-count" aria-live="polite">Mostrando 6 de 6 oportunidades</p>
+<section id="leads-list" class="cards" aria-label="Oportunidades">
+<article class="card"><div class="card-rank"><span class="pos mono">#1</span><span class="score score-high mono" title="Puntuación">19</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.guru.com/jobs/telegram-bot-fix-example" target="_blank" rel="noopener noreferrer">Fix bug in Telegram notification bot<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">guru</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>Fixed Price $100-$250</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>14</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">en</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-02">2026-11-02</time></dd></div></dl></div></article>
+<article class="card"><div class="card-rank"><span class="pos mono">#2</span><span class="score score-high mono" title="Puntuación">18</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.freelancer.com/projects/python/scrape-prices-example" target="_blank" rel="noopener noreferrer">Python script for web scraping product prices to CSV<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">freelancer</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>USD 80-150</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>4</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">en</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-02T12:15+00:00">2026-11-02 12:15 UTC</time></dd></div></dl></div></article>
+<article class="card"><div class="card-rank"><span class="pos mono">#3</span><span class="score score-high mono" title="Puntuación">15</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.peopleperhour.com/freelance-jobs/pdf-extraction-example" target="_blank" rel="noopener noreferrer">Automate PDF invoice data extraction to Excel<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">peopleperhour</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>$120</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>8</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">en</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-02T09:30+00:00">2026-11-02 09:30 UTC</time></dd></div></dl></div></article>
+<article class="card"><div class="card-rank"><span class="pos mono">#4</span><span class="score score-high mono" title="Puntuación">13</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.freelancer.com/projects/api/airtable-stripe-example" target="_blank" rel="noopener noreferrer">API integration between Airtable and Stripe webhooks<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">freelancer</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>USD 90-180</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>11</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">en</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-01T19:45+00:00">2026-11-01 19:45 UTC</time></dd></div></dl></div></article>
+<article class="card"><div class="card-rank"><span class="pos mono">#5</span><span class="score score-high mono" title="Puntuación">12</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.reddit.com/r/forhire/comments/scrape-fix-example" target="_blank" rel="noopener noreferrer">[Hiring] Corregir error en script de raspado web<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">r/forhire</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>$60</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>-</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">es</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-01T16:20+00:00">2026-11-01 16:20 UTC</time></dd></div></dl></div></article>
+<article class="card"><div class="card-rank"><span class="pos mono">#6</span><span class="score score-high mono" title="Puntuación">12</span></div><div class="card-body"><h2 class="card-title"><a href="https://www.workana.com/job/automatizar-reporte-example" target="_blank" rel="noopener noreferrer">Automatizar reporte semanal en Google Sheets<span class="ext" aria-hidden="true">↗</span></a></h2><dl class="card-meta"><div class="meta-item"><dt data-i18n="labelSource">Fuente</dt><dd><span class="badge badge-source">workana</span></dd></div><div class="meta-item"><dt data-i18n="labelBudget">Presupuesto</dt><dd>USD 50 - 100</dd></div><div class="meta-item"><dt data-i18n="labelBids">Propuestas</dt><dd>6</dd></div><div class="meta-item"><dt data-i18n="labelLang">Idioma</dt><dd><span class="badge badge-lang">es</span></dd></div><div class="meta-item"><dt data-i18n="labelDate">Fecha</dt><dd><time class="mono" datetime="2026-11-01">2026-11-01</time></dd></div></dl></div></article>
+</section>
+</main>
+<footer class="footer">
+<p>Las ofertas pertenecen a sus plataformas; aquí solo se enlazan.</p>
+<p lang="en">Listings belong to their respective platforms; this page only links to them.</p>
+</footer>
+</div>
+<script id="leads-data" type="application/json">[{"id":"1","score":19,"source":"guru","title":"Fix bug in Telegram notification bot","budget":"Fixed Price $100-$250","usd":250,"bids":14,"lang":"en","date":"2026-11-02","url":"https://www.guru.com/jobs/telegram-bot-fix-example","posNum":1,"dateDisplay":"2026-11-02","dateKey":"2026-11-02"},{"id":"2","score":18,"source":"freelancer","title":"Python script for web scraping product prices to CSV","budget":"USD 80-150","usd":150,"bids":4,"lang":"en","date":"2026-11-02T12:15+00:00","url":"https://www.freelancer.com/projects/python/scrape-prices-example","posNum":2,"dateDisplay":"2026-11-02 12:15 UTC","dateKey":"2026-11-02T12:15"},{"id":"3","score":15,"source":"peopleperhour","title":"Automate PDF invoice data extraction to Excel","budget":"$120","usd":120,"bids":8,"lang":"en","date":"2026-11-02T09:30+00:00","url":"https://www.peopleperhour.com/freelance-jobs/pdf-extraction-example","posNum":3,"dateDisplay":"2026-11-02 09:30 UTC","dateKey":"2026-11-02T09:30"},{"id":"4","score":13,"source":"freelancer","title":"API integration between Airtable and Stripe webhooks","budget":"USD 90-180","usd":180,"bids":11,"lang":"en","date":"2026-11-01T19:45+00:00","url":"https://www.freelancer.com/projects/api/airtable-stripe-example","posNum":4,"dateDisplay":"2026-11-01 19:45 UTC","dateKey":"2026-11-01T19:45"},{"id":"5","score":12,"source":"r/forhire","title":"[Hiring] Corregir error en script de raspado web","budget":"$60","usd":60,"bids":null,"lang":"es","date":"2026-11-01T16:20+00:00","url":"https://www.reddit.com/r/forhire/comments/scrape-fix-example","posNum":5,"dateDisplay":"2026-11-01 16:20 UTC","dateKey":"2026-11-01T16:20"},{"id":"6","score":12,"source":"workana","title":"Automatizar reporte semanal en Google Sheets","budget":"USD 50 - 100","usd":100,"bids":6,"lang":"es","date":"2026-11-01","url":"https://www.workana.com/job/automatizar-reporte-example","posNum":6,"dateDisplay":"2026-11-01","dateKey":"2026-11-01"}]</script>
+<script>
+(function () {
+  var dataEl = document.getElementById("leads-data");
+  if (!dataEl) return;
+  var items = [];
+  try {
+    items = JSON.parse(dataEl.textContent || "[]");
+  } catch (e) {
+    return;
+  }
+  document.documentElement.classList.remove("no-js");
+
+  var STRINGS = {
+    es: {
+      subtitle: "Micro-tareas de programación ordenadas por pago, competencia y encaje técnico.",
+      repo: "Repositorio en GitHub",
+      toggle: "English",
+      demoBanner: "Ejemplo con datos ficticios: las ofertas mostradas abajo son inventadas para demostración.",
+      statCount: "Oportunidades",
+      statUpdated: "Última actualización (UTC)",
+      statSources: "Fuentes escaneadas",
+      filterSource: "Fuente",
+      filterLang: "Idioma",
+      sortBy: "Ordenar por",
+      allSources: "Todas las fuentes",
+      allLangs: "Todos los idiomas",
+      sortScore: "Puntuación (mayor primero)",
+      sortBudget: "Presupuesto (mayor primero)",
+      sortDate: "Fecha (más reciente)",
+      labelSource: "Fuente",
+      labelBudget: "Presupuesto",
+      labelBids: "Propuestas",
+      labelLang: "Idioma",
+      labelDate: "Fecha",
+      scoreTitle: "Puntuación",
+      emptyDay: "Hoy no hubo oportunidades que pasaran el filtro.",
+      emptyFilter: "No hay oportunidades que coincidan con los filtros seleccionados.",
+      showing: function (n, total) {
+        return "Mostrando " + n + " de " + total + " oportunidades";
+      }
+    },
+    en: {
+      subtitle: "Programming micro-tasks ranked by pay, competition, and technical fit.",
+      repo: "GitHub repository",
+      toggle: "Español",
+      demoBanner: "Example with fictitious data: the listings below are invented for demonstration.",
+      statCount: "Opportunities",
+      statUpdated: "Last updated (UTC)",
+      statSources: "Scanned sources",
+      filterSource: "Source",
+      filterLang: "Language",
+      sortBy: "Sort by",
+      allSources: "All sources",
+      allLangs: "All languages",
+      sortScore: "Score (highest first)",
+      sortBudget: "Budget (highest first)",
+      sortDate: "Date (newest first)",
+      labelSource: "Source",
+      labelBudget: "Budget",
+      labelBids: "Proposals",
+      labelLang: "Language",
+      labelDate: "Date",
+      scoreTitle: "Score",
+      emptyDay: "No opportunities passed the filter today.",
+      emptyFilter: "No opportunities match the selected filters.",
+      showing: function (n, total) {
+        return "Showing " + n + " of " + total + " opportunities";
+      }
+    }
+  };
+
+  var uiLang = "es";
+  var sourceSel = document.getElementById("filter-source");
+  var langSel = document.getElementById("filter-lang");
+  var sortSel = document.getElementById("sort-by");
+  var listEl = document.getElementById("leads-list");
+  var countEl = document.getElementById("results-count");
+  var toggleBtn = document.getElementById("lang-toggle");
+
+  function scoreClass(score) {
+    if (score >= 12) return "score score-high mono";
+    if (score >= 7) return "score score-mid mono";
+    return "score score-low mono";
+  }
+
+  function isSafeHttpUrl(url) {
+    return typeof url === "string" && /^https?:\/\//i.test(url);
+  }
+
+  function addMeta(dl, label, value, badgeClass, isTime, rawDate) {
+    var box = document.createElement("div");
+    box.className = "meta-item";
+    var dt = document.createElement("dt");
+    dt.textContent = label;
+    var dd = document.createElement("dd");
+    if (badgeClass) {
+      var sp = document.createElement("span");
+      sp.className = badgeClass;
+      sp.textContent = value;
+      dd.appendChild(sp);
+    } else if (isTime) {
+      var tm = document.createElement("time");
+      tm.setAttribute("datetime", rawDate);
+      tm.className = "mono";
+      tm.textContent = value;
+      dd.appendChild(tm);
+    } else {
+      dd.textContent = value;
+    }
+    box.appendChild(dt);
+    box.appendChild(dd);
+    dl.appendChild(box);
+  }
+
+  function renderCard(item, t) {
+    var art = document.createElement("article");
+    art.className = "card";
+
+    var rankBox = document.createElement("div");
+    rankBox.className = "card-rank";
+    var pos = document.createElement("span");
+    pos.className = "pos mono";
+    pos.textContent = "#" + item.id;
+    var sc = document.createElement("span");
+    sc.className = scoreClass(item.score);
+    sc.title = t.scoreTitle;
+    sc.textContent = String(item.score);
+    rankBox.appendChild(pos);
+    rankBox.appendChild(sc);
+
+    var body = document.createElement("div");
+    body.className = "card-body";
+    var h2 = document.createElement("h2");
+    h2.className = "card-title";
+    if (isSafeHttpUrl(item.url)) {
+      var a = document.createElement("a");
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = item.title;
+      var ext = document.createElement("span");
+      ext.className = "ext";
+      ext.setAttribute("aria-hidden", "true");
+      ext.textContent = "↗";
+      a.appendChild(ext);
+      h2.appendChild(a);
+    } else {
+      var span = document.createElement("span");
+      span.textContent = item.title;
+      h2.appendChild(span);
+    }
+
+    var dl = document.createElement("dl");
+    dl.className = "card-meta";
+    addMeta(dl, t.labelSource, item.source || "-", "badge badge-source");
+    addMeta(dl, t.labelBudget, item.budget || "-");
+    addMeta(dl, t.labelBids, item.bids === null || item.bids === undefined ? "-" : String(item.bids));
+    addMeta(dl, t.labelLang, item.lang || "-", "badge badge-lang");
+    if (item.date) {
+      addMeta(dl, t.labelDate, item.dateDisplay || item.date, "", true, item.date);
+    }
+
+    body.appendChild(h2);
+    body.appendChild(dl);
+    art.appendChild(rankBox);
+    art.appendChild(body);
+    return art;
+  }
+
+  function applyTranslations() {
+    var t = STRINGS[uiLang];
+    document.documentElement.lang = uiLang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (t[key] && typeof t[key] === "string") {
+        el.textContent = t[key];
+      }
+    });
+    if (toggleBtn) {
+      toggleBtn.textContent = t.toggle;
+      toggleBtn.setAttribute("aria-pressed", uiLang === "en" ? "true" : "false");
+    }
+  }
+
+  function render() {
+    var t = STRINGS[uiLang];
+    if (!listEl) return;
+    if (!items.length) {
+      listEl.textContent = "";
+      var empty = document.createElement("div");
+      empty.className = "empty-state";
+      var p = document.createElement("p");
+      p.textContent = t.emptyDay;
+      empty.appendChild(p);
+      listEl.appendChild(empty);
+      if (countEl) countEl.textContent = "";
+      return;
+    }
+
+    var srcVal = sourceSel ? sourceSel.value : "";
+    var langVal = langSel ? langSel.value : "";
+    var sortVal = sortSel ? sortSel.value : "score";
+
+    var filtered = items.filter(function (it) {
+      if (srcVal && it.source !== srcVal) return false;
+      if (langVal && it.lang !== langVal) return false;
+      return true;
+    });
+
+    filtered.sort(function (a, b) {
+      if (sortVal === "budget") {
+        var au = a.usd === null || a.usd === undefined ? -1 : a.usd;
+        var bu = b.usd === null || b.usd === undefined ? -1 : b.usd;
+        if (bu !== au) return bu - au;
+      } else if (sortVal === "date") {
+        var ad = a.dateKey || "";
+        var bd = b.dateKey || "";
+        if (bd !== ad) return bd.localeCompare(ad);
+      }
+      if (b.score !== a.score) return b.score - a.score;
+      return (a.posNum || 0) - (b.posNum || 0);
+    });
+
+    if (countEl) {
+      countEl.textContent = t.showing(filtered.length, items.length);
+    }
+
+    listEl.textContent = "";
+    if (!filtered.length) {
+      var noMatch = document.createElement("div");
+      noMatch.className = "empty-state";
+      var msg = document.createElement("p");
+      msg.textContent = t.emptyFilter;
+      noMatch.appendChild(msg);
+      listEl.appendChild(noMatch);
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    filtered.forEach(function (it) {
+      frag.appendChild(renderCard(it, t));
+    });
+    listEl.appendChild(frag);
+  }
+
+  if (sourceSel) sourceSel.addEventListener("change", render);
+  if (langSel) langSel.addEventListener("change", render);
+  if (sortSel) sortSel.addEventListener("change", render);
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", function () {
+      uiLang = uiLang === "es" ? "en" : "es";
+      applyTranslations();
+      render();
+    });
+  }
+})();
+</script>
+</body>
+</html>

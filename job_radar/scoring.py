@@ -52,7 +52,7 @@ def lead(source, title, desc, author, ts, url, budget=None, bids=None, usd=None)
             "score": s, "lang": "es" if len(ES_HINT.findall(text)) >= 3 else "en"}
 
 
-def _iso_date_key(value):
+def iso_date_key(value):
     """Clave cronológica para fechas ISO 8601; ignora cualquier otro formato."""
     if not isinstance(value, str) or not re.match(r"^\d{4}-\d{2}-\d{2}", value):
         return ""
@@ -72,7 +72,7 @@ def rank(leads):
     """Deduplica por URL, quita excluidos y ordena por puntuación y fecha ISO."""
     out = [item for item in {item["url"]: item for item in leads}.values()
            if item["score"] > 0 and not EXCLUDE.search(f"{item['title']} {item['desc']}")]
-    out.sort(key=lambda item: (item["score"], _iso_date_key(item["date"])), reverse=True)
+    out.sort(key=lambda item: (item["score"], iso_date_key(item["date"])), reverse=True)
     for i, item in enumerate(out, 1):
         item["id"] = str(i)
     return out

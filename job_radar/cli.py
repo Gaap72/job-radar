@@ -3,7 +3,7 @@
 Uso:
     job-radar                                 # todas las fuentes, top 15 en consola
     python -m job_radar --sources freelancer guru --top 5
-    job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
+    job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md --html sitio/index.html
 """
 import argparse
 import csv
@@ -11,9 +11,11 @@ import json
 import sys
 import urllib.error
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import sources as src
+from .dashboard import public_leads, render_dashboard, source_label
 from .http import NET_ERRORS
 from .scoring import rank
 
@@ -28,18 +30,28 @@ FIELDS = ["id", "score", "source", "title", "budget", "usd", "bids", "lang", "da
 FORMAT_ERRORS = (src.SourceFormatError, json.JSONDecodeError, ET.ParseError)
 
 
+class AllSourcesFailedError(RuntimeError):
+    """Ninguna fuente respondió durante el escaneo."""
+
+
 def scan(names, rss=(), seen=frozenset()):
     jobs = [j for n in names for j in SOURCES[n]()] + [(src.fetch_rss, (u,)) for u in rss]
     found = []
+    succeeded = 0
     for fn, args in jobs:
         try:
-            found += [item for item in fn(*args) if item["url"] not in seen]
+            items = list(fn(*args))
         except urllib.error.HTTPError as e:
             print(f"[aviso] {fn.__name__}{args}: HTTP {e.code}", file=sys.stderr)
         except NET_ERRORS as e:
             print(f"[aviso] {fn.__name__}{args}: error de red ({e})", file=sys.stderr)
         except FORMAT_ERRORS as e:
             print(f"[aviso] {fn.__name__}{args}: {e}", file=sys.stderr)
+        else:
+            succeeded += 1
+            found += [item for item in items if item["url"] not in seen]
+    if jobs and succeeded == 0:
+        raise AllSourcesFailedError("ninguna fuente respondió durante el escaneo")
     return rank(found)
 
 
@@ -62,6 +74,9 @@ def main(argv=None):
     p.add_argument("--out", type=Path, help="guardar todos los resultados en JSON")
     p.add_argument("--csv", type=Path, help="guardar todos los resultados en CSV")
     p.add_argument("--md", type=Path, help="guardar el top en una tabla Markdown")
+    p.add_argument("--html", type=Path, help="guardar el top en un tablero HTML autocontenido")
+    p.add_argument("--public-json", type=Path,
+                   help="guardar el top en JSON solo con los campos públicos del tablero")
     a = p.parse_args(argv)
     if a.update_seen and not a.seen:
         p.error("--update-seen requiere indicar --seen")
@@ -71,7 +86,11 @@ def main(argv=None):
         if a.seen and a.seen.exists() else []
     )
     seen = frozenset(existing)
-    leads = scan(a.sources, a.rss, seen)
+    try:
+        leads = scan(a.sources, a.rss, seen)
+    except AllSourcesFailedError as e:
+        print(f"[error] {e}", file=sys.stderr)
+        return 1
     shown = leads[:a.top]
     if a.out:
         a.out.write_text(json.dumps(leads, ensure_ascii=False, indent=1), "utf-8")
@@ -82,6 +101,13 @@ def main(argv=None):
             w.writerows(leads)
     if a.md:
         a.md.write_text(to_markdown(shown), "utf-8")
+    if a.html:
+        a.html.parent.mkdir(parents=True, exist_ok=True)
+        scanned_sources = [*a.sources, *(source_label(u) for u in a.rss)]
+        a.html.write_text(render_dashboard(shown, datetime.now(timezone.utc), scanned_sources), "utf-8")
+    if a.public_json:
+        a.public_json.parent.mkdir(parents=True, exist_ok=True)
+        a.public_json.write_text(json.dumps(public_leads(shown), ensure_ascii=False, indent=1), "utf-8")
     if a.update_seen:
         new_urls = [item["url"] for item in shown if item["url"] not in seen]
         updated = existing + new_urls
