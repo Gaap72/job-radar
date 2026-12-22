@@ -39,5 +39,17 @@ def test_rank_dedupes_filters_and_numbers():
     c = lead("x", "Full-time python developer", "long-term", "", "", "other")
     d = lead("x", "Logo design", "", "", "", "nope")
     out = rank([a, b, c, d])
-    assert [l["url"] for l in out] == ["same"]
+    assert [item["url"] for item in out] == ["same"]
     assert out[0]["id"] == "1"
+
+
+def test_rank_sorts_iso_dates_and_ignores_unparsed_formats():
+    old_iso = lead("x", "Python script", "web scraping", "", "2026-11-01T10:00+00:00", "u-old")
+    new_iso = lead("x", "Python script", "web scraping", "", "2026-11-02T10:00:00Z", "u-new")
+    tz_earlier = lead("x", "Python script", "web scraping", "", "2026-11-02T10:30:00+02:00", "u-tz")
+    raw_hoy = lead("x", "Python script", "web scraping", "", "Hoy", "u-hoy")
+    raw_nov = lead("x", "Python script", "web scraping", "", "Nov 2, 2026", "u-nov")
+
+    out = rank([raw_nov, old_iso, raw_hoy, tz_earlier, new_iso])
+    # new_iso = 10:00 UTC > tz_earlier = 08:30 UTC > old_iso; sin formato ISO quedan al final en su orden relativo
+    assert [item["url"] for item in out] == ["u-new", "u-tz", "u-old", "u-nov", "u-hoy"]

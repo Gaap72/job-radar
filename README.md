@@ -2,67 +2,156 @@
 
 [![CI](https://github.com/Gaap72/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Gaap72/job-radar/actions/workflows/ci.yml)
 
-Escanea varias plataformas freelance y devuelve las **micro-tareas de programación** con mejor relación entre pago, competencia y encaje técnico. Python puro (solo biblioteca estándar), con pruebas y CI.
+Escanea cinco plataformas freelance (más cualquier feed RSS/Atom) y ordena las **micro-tareas de programación** con mejor relación entre pago, competencia y encaje técnico. Funciona con **Python 3.10+** usando solo la biblioteca estándar, con pruebas automatizadas y CI.
 
-*Scans several freelance platforms and ranks small programming gigs by pay, competition and technical fit. Pure Python standard library, tested, with CI.*
+*(English documentation below in the [English](#english) section.)*
 
 ## Qué hace
 
-| Fuente | Cómo se lee |
-|---|---|
-| Freelancer.com | API pública (`/projects/active`) con 20+ búsquedas de nicho |
-| Workana | JSON incrustado en el listado HTML |
-| PeoplePerHour, Guru | Tarjetas HTML (solo precio fijo) |
-| Reddit (r/forhire y similares) | Feed Atom multi-subreddit en una sola petición |
-| Cualquier RSS/Atom | `--rss URL` |
+| Fuente | Cómo se lee | Filtro de presupuesto |
+|---|---|---|
+| Freelancer.com | API pública (`/projects/active`) con 22 búsquedas de nicho | Sí (máximo del rango en USD) |
+| Workana | JSON incrustado en el listado HTML | Sí (máximo del rango en USD) |
+| PeoplePerHour | Tarjetas HTML (solo precio fijo) | Sí (precio convertido a USD) |
+| Guru | Bloques HTML (solo precio fijo) | Sí (máximo del rango en USD) |
+| Reddit (`r/forhire` y similares) | Feed Atom multi-subreddit en una sola petición | No (sin campo estructurado) |
+| Cualquier RSS/Atom | `--rss URL` | No (sin campo estructurado) |
 
 Cada oportunidad recibe una **puntuación**:
 
-- **Señal técnica:** palabras clave ponderadas en inglés y español (*scraping*, *bug fix*, *automatizar*…). Sin señal, se descarta aunque pague bien.
-- **Presupuesto:** solo entre USD 25 y 600; bonifica a partir de USD 50 y 100.
-- **Competencia:** penaliza cada 25 propuestas y premia proyectos con 10 o menos.
-- **Exclusiones:** empleos de tiempo completo, proyectos largos, MVP/SaaS, etc.
+- **Señal técnica:** palabras clave ponderadas en inglés y español (*scraping*, *bug fix*, *automatizar*…). Sin señal suficiente, se descarta aunque tenga presupuesto.
+- **Presupuesto:** se acepta entre **USD 25 y 600** usando un criterio único (el máximo del rango convertido a USD aproximados); bonifica a partir de USD 50 y 100. Si una oferta no trae presupuesto estructurado (como Reddit y los feeds `--rss`) o llega en una moneda no reconocida, no se filtra por rango.
+- **Competencia:** penaliza cada 25 propuestas y bonifica proyectos con 20 o menos (con mayor bonificación si tienen 10 o menos).
+- **Fechas y exclusiones:** las fechas legibles se normalizan a ISO 8601 (UTC) para desempatar sin mezclar formatos; se descartan empleos de tiempo completo, proyectos largos, MVP/SaaS, etc.
 
 Además detecta el idioma (`es`/`en`) para responder en el idioma del cliente.
 
-## Uso
+## Instalación y uso
+
+Requiere **Python 3.10 o superior**.
 
 ```bash
-python -m job_radar                                  # todas las fuentes, top 15
-python -m job_radar --sources freelancer guru --top 5
-python -m job_radar --seen seen.txt --out leads.json --csv leads.csv --md leads.md
+pip install -e .
 ```
 
-```
-#1 [10] $345 | propuestas: 88 | peopleperhour
-   Web Scraping & Lead Generation
-   https://www.peopleperhour.com/freelance-jobs/...
+Una vez instalado, puedes usar el comando `job-radar` (o ejecutarlo sin instalar con `python -m job_radar`):
+
+```bash
+job-radar                                                # todas las fuentes, top 15
+job-radar --sources freelancer guru --top 5              # fuentes específicas
+job-radar --rss https://ejemplo.com/ofertas.xml          # añadir uno o más feeds RSS/Atom
+job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
 ```
 
-También se puede lanzar desde GitHub: **Actions → Scan → Run workflow**. Deja `leads.md`, `.csv` y `.json` como artefacto, y la tabla en el resumen del job.
+### Deduplicación entre ejecuciones (`--seen`)
+
+- `--seen seen.txt` lee el archivo (una URL por línea) y omite las oportunidades ya vistas, sin modificarlo.
+- Al añadir `--update-seen`, `job-radar` crea o actualiza `seen.txt` agregando **solo las URLs mostradas** (el `--top` de esa ejecución), para que las siguientes corridas no repitan lo que ya revisaste.
+
+### Ejemplo de salida
+
+Ejemplo generado con datos ficticios y la puntuación real del proyecto:
+
+```text
+#1 [17] USD 80-150 | propuestas: 4 | freelancer
+   Python script for web scraping product prices to CSV
+   https://www.freelancer.com/projects/python/scrape-prices-example
+#2 [12] Fixed Price $100-$250 | propuestas: 14 | guru
+   Fix bug in Telegram notification bot
+   https://www.guru.com/jobs/telegram-bot-fix-example
+#3 [7] USD 50 - 100 | propuestas: 6 | workana
+   Automatizar reporte semanal en Google Sheets
+   https://www.workana.com/job/automatizar-reporte-ejemplo
+
+3 oportunidades
+```
+
+Tabla equivalente generada con `--md leads.md`:
+
+| # | Puntos | Fuente | Proyecto | Presupuesto | Propuestas |
+|---|---|---|---|---|---|
+| 1 | 17 | freelancer | [Python script for web scraping product prices to CSV](https://www.freelancer.com/projects/python/scrape-prices-example) | USD 80-150 | 4 |
+| 2 | 12 | guru | [Fix bug in Telegram notification bot](https://www.guru.com/jobs/telegram-bot-fix-example) | Fixed Price $100-$250 | 14 |
+| 3 | 7 | workana | [Automatizar reporte semanal en Google Sheets](https://www.workana.com/job/automatizar-reporte-ejemplo) | USD 50 - 100 | 6 |
+
+
+### Escaneo automático en GitHub Actions
+
+El workflow **Scan** (`.github/workflows/scan.yml`) se ejecuta de forma programada una vez al día (`14:00 UTC`) y también bajo demanda desde **Actions → Scan → Run workflow**. Deja `leads.md`, `leads.csv` y `leads.json` como artefacto descargable y publica la tabla en el resumen del job.
 
 ## Diseño
 
-```
+```text
 job_radar/
-  http.py      # GET con reintentos y backoff exponencial; respeta Retry-After (429)
-  scoring.py   # puntuación, filtros y ranking (sin red: fácil de probar)
+  http.py      # GET con User-Agent honesto, reintentos (red/timeout/429) y Retry-After
+  scoring.py   # puntuación, filtros, desempate por fecha ISO y ranking (sin red)
   sources.py   # una fuente = fetch_* (descarga) + parse_* (análisis puro)
-  cli.py       # argumentos, escaneo tolerante a fallos y exportación JSON/CSV/Markdown
-tests/         # pytest con HTML/JSON de ejemplo: no toca la red
+  cli.py       # CLI, escaneo tolerante a fallos, --seen/--update-seen y exportación JSON/CSV/MD
+tests/         # pruebas con pytest y datos simulados (no toca la red)
 ```
 
-- **Descarga y análisis separados:** cada `parse_*` recibe texto y devuelve oportunidades, así las pruebas no dependen de internet.
-- **Tolerante a fallos:** si una fuente responde 403/429 o cambia su HTML, se avisa por `stderr` y el escaneo sigue con las demás.
-- **Uso responsable:** una petición por página, reintentos con espera y nada de evadir protecciones anti-bots. Los sitios que las usan se revisan a mano.
+- **Descarga y análisis separados:** cada `parse_*` recibe texto o JSON y devuelve oportunidades, así las pruebas no dependen de internet.
+- **Tolerante a fallos:** distingue errores HTTP, de red o de cambio de formato (avisa por `stderr` y sigue con las demás fuentes) de los errores de programación.
+- **Uso responsable:** `User-Agent` identificable (`job-radar/<versión>`), una petición por página, reintentos con espera exponencial y nada de evadir protecciones anti-bots.
 
 ## Desarrollo
 
 ```bash
 pip install -e ".[dev]"
+python -m ruff check .
 pytest -q
 ```
 
 ## Licencia
+
+MIT © Genaro Aurelio Antonio Pacheco
+
+---
+
+## English
+
+**job-radar** scans five freelance platforms (plus any custom RSS/Atom feed) and ranks small programming gigs by pay, competition, and technical fit. Built with **Python 3.10+** using only the standard library, with unit tests and CI.
+
+### Supported sources & scoring
+
+- **Sources:** Freelancer.com (public API with 22 niche queries), Workana (embedded JSON), PeoplePerHour (fixed-price HTML cards), Guru (fixed-price HTML blocks), Reddit (`r/forhire` and related subreddits in one multi-subreddit Atom request), and any extra RSS/Atom feed via `--rss`.
+- **Technical signal:** Weighted English and Spanish keywords (*scraping*, *bug fix*, *automatizar*, etc.). Listings without enough technical signal are dropped even if they include a budget.
+- **Budget filtering:** Keeps projects between **USD 25 and 600** using a consistent rule across sources (the maximum value of the range converted to approximate USD), with score bonuses at USD 50+ and 100+. Listings without a structured budget (such as Reddit and custom `--rss` feeds) or in an unrecognized currency are not filtered by budget.
+- **Competition & dates:** Rewards listings with 20 or fewer proposals (extra bonus for 10 or fewer), penalizes every 25 proposals, normalizes readable dates to ISO 8601 (UTC) for tie-breaking, and filters out full-time jobs or long-term/MVP projects.
+- **Language detection:** Tags each lead as `es` or `en`.
+
+### Requirements & usage
+
+Requires **Python 3.10+**.
+
+```bash
+pip install -e .
+```
+
+Run using the installed `job-radar` command (or `python -m job_radar` without installing):
+
+```bash
+job-radar                                                # all sources, top 15
+job-radar --sources freelancer guru --top 5              # selected sources
+job-radar --rss https://example.com/jobs.xml             # add custom RSS/Atom feeds
+job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
+```
+
+- `--seen seen.txt` skips URLs already listed in the file (one per line) without modifying it.
+- `--update-seen` appends only the displayed (`--top`) URLs to `seen.txt` so subsequent runs automatically skip leads you already reviewed.
+- **Scheduled GitHub Actions workflow:** `.github/workflows/scan.yml` runs daily at `14:00 UTC` (and manually via **Actions → Scan → Run workflow**), uploading `leads.md`, `leads.csv`, and `leads.json` as downloadable artifacts and publishing the Markdown table in the job summary.
+
+### Architecture & development
+
+- **Separated I/O and parsing:** `fetch_*` handles HTTP while `parse_*` is pure parsing, keeping tests fast and offline.
+- **Resilient & respectful:** Identifies itself honestly (`job-radar/<version>`), retries network/timeout/5xx/429 errors with exponential backoff and `Retry-After`, distinguishes source/format errors from programming bugs, and never bypasses anti-bot protections.
+
+```bash
+pip install -e ".[dev]"
+python -m ruff check .
+pytest -q
+```
+
+### License
 
 MIT © Genaro Aurelio Antonio Pacheco

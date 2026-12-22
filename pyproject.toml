@@ -1,18 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "job-radar"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Encuentra micro-tareas de programación bien pagadas y con poca competencia en varias plataformas freelance."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Genaro Aurelio Antonio Pacheco" }]
+keywords = ["freelance", "jobs", "cli", "scraper", "rss", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Utilities",
+]
 dependencies = []  # solo biblioteca estándar
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.urls]
+Homepage = "https://github.com/Gaap72/job-radar"
+Repository = "https://github.com/Gaap72/job-radar"
+Issues = "https://github.com/Gaap72/job-radar/issues"
 
 [project.scripts]
 job-radar = "job_radar.cli:main"
 
+[tool.setuptools.packages.find]
+include = ["job_radar*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "job_radar.__version__" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]

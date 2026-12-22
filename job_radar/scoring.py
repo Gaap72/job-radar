@@ -1,5 +1,6 @@
 """Puntuación de oportunidades: señal técnica, presupuesto, competencia e idioma."""
 import re
+from datetime import datetime, timezone
 
 KEYWORDS = {
     "python script": 3, "web scraping": 3, "scraper": 3, "scrape": 3, "scraping": 3,
@@ -51,11 +52,27 @@ def lead(source, title, desc, author, ts, url, budget=None, bids=None, usd=None)
             "score": s, "lang": "es" if len(ES_HINT.findall(text)) >= 3 else "en"}
 
 
+def _iso_date_key(value):
+    """Clave cronológica para fechas ISO 8601; ignora cualquier otro formato."""
+    if not isinstance(value, str) or not re.match(r"^\d{4}-\d{2}-\d{2}", value):
+        return ""
+    try:
+        s = value[:-1] + "+00:00" if value.endswith("Z") else value
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return ""
+    if len(value) == 10:
+        return value
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc)
+    return dt.replace(tzinfo=None).isoformat(timespec="minutes")
+
+
 def rank(leads):
-    """Deduplica por URL, quita excluidos y ordena por puntuación y fecha."""
-    out = [l for l in {l["url"]: l for l in leads}.values()
-           if l["score"] > 0 and not EXCLUDE.search(f"{l['title']} {l['desc']}")]
-    out.sort(key=lambda l: (l["score"], l["date"] or ""), reverse=True)
-    for i, l in enumerate(out, 1):
-        l["id"] = str(i)
+    """Deduplica por URL, quita excluidos y ordena por puntuación y fecha ISO."""
+    out = [item for item in {item["url"]: item for item in leads}.values()
+           if item["score"] > 0 and not EXCLUDE.search(f"{item['title']} {item['desc']}")]
+    out.sort(key=lambda item: (item["score"], _iso_date_key(item["date"])), reverse=True)
+    for i, item in enumerate(out, 1):
+        item["id"] = str(i)
     return out

@@ -1,18 +1,20 @@
 """job-radar: escanea varias plataformas y deja las micro-tareas mejor puntuadas.
 
 Uso:
-    python -m job_radar                       # todas las fuentes, top 15 en consola
+    job-radar                                 # todas las fuentes, top 15 en consola
     python -m job_radar --sources freelancer guru --top 5
-    python -m job_radar --out leads.json --csv leads.csv --md leads.md
+    job-radar --seen seen.txt --update-seen --out leads.json --csv leads.csv --md leads.md
 """
 import argparse
 import csv
 import json
 import sys
 import urllib.error
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from . import sources as src
+from .http import NET_ERRORS
 from .scoring import rank
 
 SOURCES = {
@@ -23,6 +25,7 @@ SOURCES = {
     "guru": lambda: [(src.fetch_guru, (p,)) for p in (1, 2, 3)],
 }
 FIELDS = ["id", "score", "source", "title", "budget", "usd", "bids", "lang", "date", "url"]
+FORMAT_ERRORS = (src.SourceFormatError, json.JSONDecodeError, ET.ParseError)
 
 
 def scan(names, rss=(), seen=frozenset()):
@@ -30,34 +33,46 @@ def scan(names, rss=(), seen=frozenset()):
     found = []
     for fn, args in jobs:
         try:
-            found += [l for l in fn(*args) if l["url"] not in seen]
+            found += [item for item in fn(*args) if item["url"] not in seen]
         except urllib.error.HTTPError as e:
             print(f"[aviso] {fn.__name__}{args}: HTTP {e.code}", file=sys.stderr)
-        except Exception as e:  # una fuente caída no detiene el escaneo
+        except NET_ERRORS as e:
+            print(f"[aviso] {fn.__name__}{args}: error de red ({e})", file=sys.stderr)
+        except FORMAT_ERRORS as e:
             print(f"[aviso] {fn.__name__}{args}: {e}", file=sys.stderr)
     return rank(found)
 
 
 def to_markdown(leads):
     rows = ["| # | Puntos | Fuente | Proyecto | Presupuesto | Propuestas |", "|---|---|---|---|---|---|"]
-    rows += [f"| {l['id']} | {l['score']} | {l['source']} | [{l['title'][:70].replace('|', '/')}]({l['url']}) "
-             f"| {l['budget'] or '-'} | {l['bids'] if l['bids'] is not None else '-'} |" for l in leads]
+    rows += [f"| {item['id']} | {item['score']} | {item['source']} "
+             f"| [{item['title'][:70].replace('|', '/')}]({item['url']}) "
+             f"| {item['budget'] or '-'} | {item['bids'] if item['bids'] is not None else '-'} |" for item in leads]
     return "\n".join(rows) + "\n"
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="job_radar", description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(prog="job-radar", description=__doc__.splitlines()[0])
     p.add_argument("--sources", nargs="+", choices=SOURCES, default=list(SOURCES))
     p.add_argument("--rss", nargs="*", default=[], help="feeds RSS/Atom extra")
     p.add_argument("--seen", type=Path, help="archivo con URLs ya revisadas (una por línea)")
+    p.add_argument("--update-seen", action="store_true",
+                   help="añadir a --seen las URLs mostradas en esta ejecución")
     p.add_argument("--top", type=int, default=15)
     p.add_argument("--out", type=Path, help="guardar todos los resultados en JSON")
     p.add_argument("--csv", type=Path, help="guardar todos los resultados en CSV")
     p.add_argument("--md", type=Path, help="guardar el top en una tabla Markdown")
     a = p.parse_args(argv)
+    if a.update_seen and not a.seen:
+        p.error("--update-seen requiere indicar --seen")
 
-    seen = frozenset(a.seen.read_text("utf-8").split()) if a.seen and a.seen.exists() else frozenset()
+    existing = (
+        [u.strip() for u in a.seen.read_text("utf-8").splitlines() if u.strip()]
+        if a.seen and a.seen.exists() else []
+    )
+    seen = frozenset(existing)
     leads = scan(a.sources, a.rss, seen)
+    shown = leads[:a.top]
     if a.out:
         a.out.write_text(json.dumps(leads, ensure_ascii=False, indent=1), "utf-8")
     if a.csv:
@@ -66,10 +81,15 @@ def main(argv=None):
             w.writeheader()
             w.writerows(leads)
     if a.md:
-        a.md.write_text(to_markdown(leads[:a.top]), "utf-8")
-    for l in leads[:a.top]:
-        bids = l["bids"] if l["bids"] is not None else "-"
-        print(f"#{l['id']} [{l['score']}] {l['budget'] or '-'} | propuestas: {bids} | {l['source']}\n"
-              f"   {l['title']}\n   {l['url']}")
+        a.md.write_text(to_markdown(shown), "utf-8")
+    if a.update_seen:
+        new_urls = [item["url"] for item in shown if item["url"] not in seen]
+        updated = existing + new_urls
+        if updated or not a.seen.exists():
+            a.seen.write_text(("\n".join(updated) + "\n") if updated else "", "utf-8")
+    for item in shown:
+        bids = item["bids"] if item["bids"] is not None else "-"
+        print(f"#{item['id']} [{item['score']}] {item['budget'] or '-'} | propuestas: {bids} | {item['source']}\n"
+              f"   {item['title']}\n   {item['url']}")
     print(f"\n{len(leads)} oportunidades")
     return 0
