@@ -19,7 +19,7 @@ Escanea cinco plataformas freelance (más cualquier feed RSS/Atom) y ordena las 
 
 Cada oportunidad recibe una **puntuación**:
 
-- **Señal técnica:** palabras clave ponderadas en inglés y español (*scraping*, *bug fix*, *automatizar*…). Sin señal suficiente, se descarta aunque tenga presupuesto.
+- **Señal técnica:** palabras clave ponderadas en inglés y español (*scraping*, *bug fix*, *automatizar*…). Sin señal suficiente, se descarta aunque tenga presupuesto. También se descartan los trabajos que no son de programación aunque usen esas palabras: guiones de video o película, voz y pronunciación, traducción, ventas a comisión o participantes de pruebas.
 - **Presupuesto:** se acepta entre **USD 25 y 600** usando un criterio único (el máximo del rango convertido a USD aproximados); bonifica a partir de USD 50 y 100. Si una oferta no trae presupuesto estructurado (como Reddit y los feeds `--rss`) o llega en una moneda no reconocida, no se filtra por rango.
 - **Competencia:** penaliza cada 25 propuestas y bonifica proyectos con 20 o menos (con mayor bonificación si tienen 10 o menos).
 - **Fechas y exclusiones:** las fechas legibles se normalizan a ISO 8601 (UTC) para desempatar sin mezclar formatos; se descartan empleos de tiempo completo, proyectos largos, MVP/SaaS, etc.
@@ -141,7 +141,7 @@ MIT © Genaro Aurelio Antonio Pacheco
 ### Supported sources & scoring
 
 - **Sources:** Freelancer.com (public API with 22 niche queries), Workana (embedded JSON), PeoplePerHour (fixed-price HTML cards), Guru (fixed-price HTML blocks), Reddit (`r/forhire` and related subreddits in one multi-subreddit Atom request), and any extra RSS/Atom feed via `--rss`.
-- **Technical signal:** Weighted English and Spanish keywords (*scraping*, *bug fix*, *automatizar*, etc.). Listings without enough technical signal are dropped even if they include a budget.
+- **Technical signal:** Weighted English and Spanish keywords (*scraping*, *bug fix*, *automatizar*, etc.). Listings without enough technical signal are dropped even if they include a budget. Non-programming work that happens to use those words is dropped too: video or film scripts, voice and pronunciation checks, translation, commission sales, or trial participants.
 - **Budget filtering:** Keeps projects between **USD 25 and 600** using a consistent rule across sources (the maximum value of the range converted to approximate USD), with score bonuses at USD 50+ and 100+. Listings without a structured budget (such as Reddit and custom `--rss` feeds) or in an unrecognized currency are not filtered by budget.
 - **Competition & dates:** Rewards listings with 20 or fewer proposals (extra bonus for 10 or fewer), penalizes every 25 proposals, normalizes readable dates to ISO 8601 (UTC) for tie-breaking, and filters out full-time jobs or long-term/MVP projects.
 - **Language detection:** Tags each lead as `es` or `en`.

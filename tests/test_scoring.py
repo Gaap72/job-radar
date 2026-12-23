@@ -1,4 +1,4 @@
-from job_radar.scoring import EXCLUDE, in_budget, lead, rank, score
+from job_radar.scoring import EXCLUDE, in_budget, is_dev_work, lead, rank, score
 
 
 def test_score_needs_technical_signal():
@@ -53,3 +53,37 @@ def test_rank_sorts_iso_dates_and_ignores_unparsed_formats():
     out = rank([raw_nov, old_iso, raw_hoy, tz_earlier, new_iso])
     # new_iso = 10:00 UTC > tz_earlier = 08:30 UTC > old_iso; sin formato ISO quedan al final en su orden relativo
     assert [item["url"] for item in out] == ["u-new", "u-tz", "u-old", "u-nov", "u-hoy"]
+
+
+def test_script_as_film_or_video_script_is_not_programming():
+    assert score("Add Conflict to Comedy Script\nRewrite the second act of my script") == 0
+    assert score("Edit Crime Story for Suspense\nPolish the script and the story arc") == 0
+    assert score("AI Video Creator & Editor\nWrite the script and edit reels for TikTok") == 0
+    assert score("Guionista para video\nNecesito guiones para automatizar mi canal") == 0
+
+
+def test_non_dev_role_in_title_is_always_discarded():
+    assert not is_dev_work("Native-level Tagalog listener\nRead the script, quick task")
+    assert not is_dev_work("Field Trial Participants - desktop app\nInstall the Windows app, API")
+    assert not is_dev_work("Vendedores a comisión para chatbot\nUsa la API oficial de Meta")
+    assert not is_dev_work("AI Voice Calling Job\nCall leads with a python script")
+
+
+def test_non_dev_words_in_description_are_rescued_by_clear_tech_signal():
+    # La descripción menciona ventas y llamadas, pero el trabajo es una integración.
+    crm = "Connect Telnyx to Zoho CRM\nSo our sales reps can log cold-calling activity"
+    assert is_dev_work(crm) and score(crm + " automation") > 0
+    blog = "Automate WordPress and Social Scheduling\nPublish blog posts with an automation"
+    assert is_dev_work(blog) and score(blog) > 0
+    assert is_dev_work("Python script to transcribe audio files with an API")
+    assert not is_dev_work("Transcribe 2 hours of audio\nquick task")
+
+
+def test_real_programming_tasks_still_pass():
+    assert score("Fix a PHP contact form validation bug\nquick fix") > 0
+    assert score("TikTok Hashtag Data Scraper\nscrape hashtags to CSV") > 0
+    assert score("Python script\nbug fix for my scraper") > 0
+
+
+def test_big_mobile_app_in_spanish_is_excluded():
+    assert EXCLUDE.search("Desarrollo de aplicación móvil para iOS y Android")
