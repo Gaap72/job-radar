@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+# SPDX-License-Identifier: MIT
+# https://github.com/Gaap72/job-radar · gaap72-fp-a065eab246
 """Cliente HTTP stdlib: reintentos con backoff, texto/JSON."""
 import http.client
 import json

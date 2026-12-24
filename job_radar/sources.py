@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+# SPDX-License-Identifier: MIT
+# https://github.com/Gaap72/job-radar · gaap72-fp-a065eab246
 """Fuentes de oportunidades. Cada fuente separa la descarga (fetch_*) del análisis (parse_*),
 para poder probar el análisis con HTML/JSON de ejemplo sin tocar la red."""
 import html

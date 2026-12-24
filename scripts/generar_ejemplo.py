@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+# SPDX-License-Identifier: MIT
+# https://github.com/Gaap72/job-radar · gaap72-fp-a065eab246
 """Genera docs/ejemplo.html con datos ficticios para demostración y capturas."""
 import sys
 from datetime import datetime, timezone

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+# SPDX-License-Identifier: MIT
+# https://github.com/Gaap72/job-radar · gaap72-fp-a065eab246
 """Generador del tablero HTML público y autocontenido (sin recursos externos)."""
 import html
 import json
@@ -853,6 +856,8 @@ def render_dashboard(leads, generated_at, sources, *, demo=False):
         '<html lang="es" class="no-js">\n'
         "<head>\n"
         '<meta charset="utf-8">\n'
+        '<meta name="author" content="Genaro Aurelio Antonio Pacheco (Gaap72)">\n'
+        '<meta name="huella" content="gaap72-fp-a065eab246">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="robots" content="noindex">\n'
         f"<title>job-radar{title_suffix}</title>\n"
@@ -893,10 +898,14 @@ def render_dashboard(leads, generated_at, sources, *, demo=False):
         '<footer class="footer">\n'
         "<p>Las ofertas pertenecen a sus plataformas; aquí solo se enlazan.</p>\n"
         '<p lang="en">Listings belong to their respective platforms; this page only links to them.</p>\n'
+        '<p class="credito-autor"><a href="https://github.com/Gaap72/job-radar">job-radar</a>'
+        ' · © 2026 <a href="https://github.com/Gaap72">Gaap72</a></p>\n'
         "</footer>\n"
         "</div>\n"
         f'<script id="leads-data" type="application/json">{_safe_json(items)}</script>\n'
         f"<script>\n{_JS}</script>\n"
+        "<script>console.info('job-radar · © 2026 Gaap72 · "
+        "https://github.com/Gaap72/job-radar · gaap72-fp-a065eab246');</script>\n"
         "</body>\n"
         "</html>\n"
     )
